@@ -33,7 +33,18 @@ def check(key, flights, threshold, url):
         timeout=30,
     ).raise_for_status()
     state[key] = hits[0].price
-
+def fetch(q, tries=5):
+    for i in range(tries):
+        try:
+            flights = [f for f in get_flights(q) if f.price]
+            if flights:
+                return flights
+            err = "no fares"
+        except Exception as e:
+            err = repr(e)
+        print(f"  try {i+1} fail: {err}")
+        time.sleep(5 * (i + 1))
+    raise ValueError(f"{tries} tries ke baad bhi fail")
 failed = []
 for date in DATES:
     try:
@@ -41,9 +52,7 @@ for date in DATES:
             flights=[FlightQuery(date=date, from_airport=ROUTE[0], to_airport=ROUTE[1])],
             trip="one-way", currency="INR", language="en-US",
         )
-        flights = [f for f in get_flights(q) if f.price]
-        if not flights:
-            raise ValueError("no fares")
+        flights = fetch(q)     
 
         for f in sorted(flights, key=lambda f: f.price):
             print(date, describe(f))  # yahan se WATCH ke liye time uthao
